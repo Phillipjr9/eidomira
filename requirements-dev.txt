@@ -1,0 +1,7 @@
+# Development and test dependencies
+#
+#   pip install -r requirements.txt -r requirements-dev.txt
+#
+# Runtime dependencies live in requirements.txt (CPU) or requirements-gpu.txt
+# (CUDA). Nothing here is needed to serve the application.
+pytest>=8,<10

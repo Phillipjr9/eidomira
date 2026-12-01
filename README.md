@@ -60,8 +60,11 @@ A clean production-oriented rebuild for consensual, self-only real-time face tra
 python3.11 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+cp .env.example .env   # optional; the defaults already run diagnostic mode
 uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
+
+Every setting is a `STUDIO_`-prefixed environment variable; `.env.example` documents all of them with the secrets that must change before deployment.
 
 Open http://127.0.0.1:8000. Diagnostic mode shows the real camera/transport path but intentionally does not fake neural transformation.
 
@@ -74,6 +77,18 @@ docker compose up --build
 ```
 
 InsightFace code and pretrained weights have different licenses. Pretrained InSwapper weights are non-commercial unless separately licensed by their owner. Confirm licensing before deployment.
+
+## Inference stack and hardware
+
+There is no PyTorch or TensorFlow dependency. Inference runs on **ONNX Runtime** through **InsightFace** (SCRFD detector + ArcFace embeddings, `buffalo_l`) for detection/recognition and the **InSwapper** ONNX model for the swap itself. An optional face-parsing ONNX model drives semantic compositing.
+
+| Requirement | Detail |
+| --- | --- |
+| Python | 3.11 |
+| GPU | NVIDIA GPU with CUDA 12.4 + cuDNN for real-time swaps. RTX 4090 or L40S recommended; the 45 ms inference target and adaptive scaler assume datacenter-class hardware. |
+| CPU only | Runs `diagnostic` mode fine. A real swap needs `insightface` plus CPU `onnxruntime` installed manually and falls well below real-time. |
+| System libs | `libgl1`, `libglib2.0-0` for OpenCV |
+| Peripherals | Coturn for TURN relay; LiveKit Server + Redis for calls |
 
 ## Important MVP limitation
 
@@ -88,10 +103,12 @@ The default product policy is self-only enrollment. The neural backend compares 
 Eidomira includes verified-email registration, Argon2id passwords, signed access tokens, one verified trial per account, an auditable credit ledger, plan/tool quotes, and customer entitlements.
 
 - 7-day trial after email verification, 100 credits, no card required
-- Eidomira Live Pro: $39.99/month or $399/year, 1,500 monthly credits
+- Eidomira Live Pro: ₦59,900/month or ₦599,000/year, 1,500 monthly credits
 - Trial excludes Live Swap, Character Swap, Talking Avatar, Voice Cloning, and API access
 - Pro removes promotional branding, never mandatory synthetic-media provenance
-- Checkout remains disabled until Stripe and/or Paystack signed webhooks are configured
+- Checkout remains disabled until Paystack is configured with a secret key, plan codes, and a signed webhook endpoint
+
+**Paystack is the only payment provider implemented.** There is no Stripe integration in this codebase; amounts are charged in NGN and stored in kobo. See `deploy/paystack.md`.
 
 Set `STUDIO_PUBLIC_URL` and SMTP values from `.env.example`. Without SMTP, development verification URLs print to server logs; this must not be used in production.
 
